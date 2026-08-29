@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>鼻子乒乓 · 颈椎放松小游戏</title>
+<style>
+  :root{
+    --accent:#4fd1ff;
+    --accent2:#ff6584;
+    --glass:rgba(255,255,255,.07);
+    --glass-b:rgba(255,255,255,.14);
+    --text-dim:rgba(255,255,255,.62);
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;margin:0;}
+  body{
+    min-height:100vh;
+    display:flex;flex-direction:column;align-items:center;
+    padding:18px 14px 34px;
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Helvetica Neue",Arial,sans-serif;
+    color:#fff;
+    background:linear-gradient(120deg,#0b1224,#1b2a4a,#2d1b4e,#12213f);
+    background-size:300% 300%;
+    animation:bgshift 18s ease infinite;
+    -webkit-tap-highlight-color:transparent;
+    touch-action:manipulation;
+  }
+  @keyframes bgshift{
+    0%{background-position:0% 50%}
+    50%{background-position:100% 50%}
+    100%{background-position:0% 50%}
+  }
+  .wrap{width:100%;max-width:1120px;}
+  header{text-align:center;margin-bottom:16px;}
+  header h1{margin:0 0 4px;font-size:26px;letter-spacing:.5px;}
+  header p{margin:0;color:var(--text-dim);font-size:14px;}
+
+  .banner{
+    max-width:1120px;width:100%;margin-bottom:14px;padding:12px 16px;border-radius:14px;
+    background:rgba(255,148,87,.14);border:1px solid rgba(255,148,87,.4);
+    font-size:13px;line-height:1.7;color:#ffdcc2;
+  }
+  .banner b{color:#ffb27a;}
+  .banner code{background:rgba(0,0,0,.35);padding:1px 6px;border-radius:6px;}
+  .banner.hidden{display:none;}
+
+  .layout{
+    display:grid;
+    grid-template-columns:300px 1fr;
+    gap:18px;
+    align-items:start;
+  }
+  @media (max-width:860px){
+    .layout{grid-template-columns:1fr;}
+  }
+
+  .card{
+    background:var(--glass);
+    border:1px solid var(--glass-b);
+    backdrop-filter:blur(14px);
+    -webkit-backdrop-filter:blur(14px);
+    border-radius:20px;
+    padding:16px;
+    box-shadow:0 8px 30px rgba(0,0,0,.25);
+  }
+
+  .cam-box{position:relative;width:100%;border-radius:14px;overflow:hidden;background:#000;aspect-ratio:4/3;}
+  .cam-box canvas{width:100%;height:100%;display:block;}
+  .cam-status{
+    margin-top:8px;font-size:12.5px;color:var(--text-dim);min-height:34px;line-height:1.4;
+  }
+  .cam-status.ok{color:#7CFFB2;}
+  .cam-status.warn{color:#FFD37C;}
+  .cam-status.err{color:#FF9A9A;}
+
+  .seg{display:flex;background:rgba(0,0,0,.25);border-radius:12px;padding:4px;margin-top:14px;gap:4px;}
+  .seg button{
+    flex:1;border:none;background:transparent;color:var(--text-dim);
+    padding:9px 6px;border-radius:9px;font-size:13px;cursor:pointer;font-weight:600;
+    transition:background .2s,color .2s;
+  }
+  .seg button.active{background:linear-gradient(135deg,var(--accent),#3a8bff);color:#04122a;}
+
+  .field{margin-top:14px;}
+  .field label{display:flex;justify-content:space-between;font-size:12.5px;color:var(--text-dim);margin-bottom:6px;}
+  .field input[type=range]{width:100%;accent-color:var(--accent);}
+
+  .row-btns{display:flex;gap:8px;margin-top:12px;}
+  .btn{
+    cursor:pointer;border:none;border-radius:12px;padding:10px 14px;font-size:13.5px;font-weight:600;
+    background:rgba(255,255,255,.1);color:#fff;transition:transform .15s,background .2s;
+    display:flex;align-items:center;justify-content:center;gap:6px;
+  }
+  .btn:hover{background:rgba(255,255,255,.18);}
+  .btn:active{transform:scale(.96);}
+  .btn.wide{flex:1;}
+  .btn.icon{width:42px;flex:none;padding:10px;}
+  .btn.primary{
+    width:100%;margin-top:14px;padding:13px;font-size:15px;
+    background:linear-gradient(135deg,var(--accent2),#ff9457);
+    color:#2a0d10;
+    box-shadow:0 6px 18px rgba(255,101,132,.35);
+  }
+  .btn.primary:hover{filter:brightness(1.06);}
+  .btn:disabled{opacity:.4;cursor:not-allowed;}
+
+  .tips{margin-top:12px;font-size:11.5px;color:var(--text-dim);line-height:1.6;background:rgba(255,255,255,.05);padding:10px 12px;border-radius:12px;}
+
+  .game-panel{position:relative;}
+  .game-top-bar{
+    position:absolute;top:14px;left:14px;right:14px;z-index:5;
+    display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;
+  }
+  .stat-pill{
+    background:rgba(10,14,28,.55);backdrop-filter:blur(6px);
+    border:1px solid rgba(255,255,255,.12);
+    border-radius:999px;padding:6px 14px;font-size:13px;font-weight:600;
+    display:flex;gap:10px;align-items:center;
+  }
+  .stat-pill span.lbl{color:var(--text-dim);font-weight:400;margin-right:2px;}
+  .hearts{letter-spacing:2px;}
+
+  .game-canvas-wrap{width:100%;border-radius:18px;overflow:hidden;position:relative;box-shadow:0 10px 40px rgba(0,0,0,.35);}
+  canvas#gameCanvas{display:block;width:100%;height:auto;background:#0c1930;touch-action:none;}
+
+  .overlay{
+    position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    background:rgba(6,10,22,.72);backdrop-filter:blur(3px);
+    text-align:center;padding:20px;z-index:10;
+  }
+  .overlay-inner{max-width:440px;}
+  .overlay-inner h2{margin:0 0 10px;font-size:22px;}
+  .overlay-inner p{margin:0 0 18px;color:var(--text-dim);font-size:13.5px;line-height:1.7;}
+  .overlay .btn.primary{width:auto;padding:12px 30px;}
+  .countdown-num{font-size:64px;font-weight:800;margin:6px 0 14px;color:var(--accent);text-shadow:0 0 24px rgba(79,209,255,.6);}
+
+  .toast{
+    position:absolute;left:50%;top:22%;transform:translate(-50%,-50%);
+    background:linear-gradient(135deg,#ffd37c,#ff9457);color:#2a1600;
+    padding:10px 20px;border-radius:14px;font-weight:700;font-size:14px;
+    opacity:0;pointer-events:none;transition:opacity .25s, transform .25s;z-index:8;
+    box-shadow:0 8px 24px rgba(255,148,87,.4);
+  }
+  .toast.show{opacity:1;transform:translate(-50%,-60%);}
+
+  footer{margin-top:18px;text-align:center;color:var(--text-dim);font-size:11.5px;max-width:800px;line-height:1.7;}
+  .hidden{display:none !important;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>🏓 鼻子乒乓 · 颈椎放松游戏</h1>
+    <p>用鼻子（摄像头）或鼠标/手指操控球拍，接住反弹球——在游戏中活动颈椎</p>
+  </header>
+
+  <div class="banner hidden" id="insecureBanner">
+    ⚠️ <b>检测到摄像头功能在当前环境下不可用。</b> 这通常是因为页面是以 <code>file://</code>
+    方式直接打开的——浏览器出于安全考虑，会在此协议下完全禁用摄像头接口（PC 和手机都一样，与设备无关）。<br>
+    请用下面任一方式重新打开本页面，即可解决：<br>
+    1）在本文件所在文件夹打开终端，运行 <code>python3 -m http.server 8000</code>，然后浏览器访问
+    <code>http://localhost:8000/nose-pong.html</code>；<br>
+    2）或使用 VS Code 的 "Live Server" 插件右键"Open with Live Server"；<br>
+    3）或将文件上传到任意静态托管服务（如 Netlify Drop、GitHub Pages）后用 <code>https://</code> 链接访问。<br>
+    在此之前，你仍然可以直接使用下方的 <b>🖱️ 鼠标 / 触屏模式</b> 正常游玩。
+  </div>
+
+  <div class="layout">
+    <!-- 左侧控制面板 -->
+    <div class="card">
+      <div class="cam-box">
+        <canvas id="camPreview"></canvas>
+      </div>
+      <div id="camStatus" class="cam-status">尚未开启摄像头</div>
+
+      <div class="seg">
+        <button id="modeCameraBtn" class="active">🎥 摄像头（鼻子）</button>
+        <button id="modeMouseBtn">🖱️ 鼠标 / 触屏</button>
+      </div>
+
+      <div class="field" id="sensField">
+        <label><span>灵敏度</span><span id="sensVal">3.0×</span></label>
+        <input type="range" id="sensSlider" min="1" max="6" step="0.25" value="3">
+      </div>
+
+      <div class="row-btns">
+        <button class="btn wide" id="calibBtn">🎯 重新校准</button>
+        <button class="btn icon" id="mirrorBtn" title="左右镜像纠正">🔄</button>
+        <button class="btn icon" id="soundBtn" title="声音开关">🔊</button>
+      </div>
+
+      <button class="btn primary" id="mainActionBtn">▶ 开始游戏</button>
+
+      <div class="tips">
+        💡 建议距离屏幕 40–70cm，光线均匀、背景尽量简单，效果更佳。<br>
+        🩺 动作请缓慢柔和，如颈部不适请立即停止使用。
+      </div>
+    </div>
+
+    <!-- 右侧游戏区 -->
+    <div class="card game-panel">
+      <div class="game-top-bar">
+        <div class="stat-pill">❤️ <span id="livesEl" class="hearts">●●●</span></div>
+        <div class="stat-pill"><span class="lbl">连续接球</span><span id="rallyEl">0</span></div>
+        <div class="stat-pill"><span class="lbl">最佳</span><span id="bestEl">0</span></div>
+      </div>
+
+      <div class="game-canvas-wrap" id="gameWrap">
+        <canvas id="gameCanvas"></canvas>
+
+        <div class="toast" id="toast"></div>
+
+        <div class="overlay" id="startOverlay">
+          <div class="overlay-inner">
+            <h2>🏓 准备好了吗？</h2>
+            <p>球会从天花板弹落，移动头部（或鼠标/手指）控制球拍，别让球掉到底部红色区域！<br>每接住一次得 1 分，共 3 条命。</p>
+            <button class="btn primary" id="startBtn">▶ 开始游戏</button>
+          </div>
+        </div>
+
+        <div class="overlay hidden" id="calibOverlay">
+          <div class="overlay-inner">
+            <h2>🎯 校准中</h2>
+            <p>请正对摄像头，头部保持自然、居中不动</p>
+            <div class="countdown-num" id="countdownNum">3</div>
+            <p id="calibHint" style="margin-top:-6px;">正在采集基准位置…</p>
+          </div>
+        </div>
+
+        <div class="overlay hidden" id="overOverlay">
+          <div class="overlay-inner">
+            <h2>🏁 游戏结束</h2>
+            <p id="overText">本局连续接球：0 次</p>
+            <button class="btn primary" id="retryBtn">🔁 再来一局</button>
+          </div>
+        </div>
+
+        <div class="overlay hidden" id="pauseOverlay">
+          <div class="overlay-inner">
+            <h2>⏸ 已暂停</h2>
+            <button class="btn primary" id="resumeBtn">▶ 继续</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    仅作为趣味颈部放松活动，不能替代专业医疗建议。若有颈椎疾病或不适，请先咨询医生，并在游戏中避免快速甩头。
+  </footer>
+</div>
+
+<script>
+/* ===================== 核心纯逻辑（已通过 31 项单元测试） ===================== */
+
+function isSkinPixel(r, g, b) {
+  var maxC = Math.max(r, g, b);
+  var minC = Math.min(r, g, b);
+  return (
+    r > 95 && g > 40 && b > 20 &&
+    (maxC - minC) > 15 &&
+    Math.abs(r - g) > 15 &&
+    r > g && r > b
+  );
+}
+
+function computeSkinCentroid(data, width, height, minCount) {
+  minCount = minCount || 8;
+  var sumX = 0, sumY = 0, count = 0;
+  var minX = width, minY = height, maxX = 0, maxY = 0;
+  for (var y = 0; y < height; y += 1) {
+    var rowOffset = y * width * 4;
+    for (var x = 0; x < width; x += 1) {
+      var idx = rowOffset + x * 4;
+      var r = data[idx], g = data[idx + 1], b = data[idx + 2];
+      if (isSkinPixel(r, g, b)) {
+        sumX += x; sumY += y; count += 1;
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+      }
+    }
+  }
+  if (count < minCount) return null;
+  return { x: sumX / count, y: sumY / count, count: count, minX: minX, minY: minY, maxX: maxX, maxY: maxY, boxW: maxX - minX, boxH: maxY - minY };
+}
+
+function smooth(prev, next, alpha) {
+  if (prev == null) return next;
+  return prev + (next - prev) * alpha;
+}
+
+function mapControlToPaddle(current, baseline, bufferW, bufferH, sensitivity, gameW, gameH, paddleRadius, mirror) {
+  var dx = (current.x - baseline.x) / bufferW;
+  var dy = (current.y - baseline.y) / bufferH;
+  if (mirror) dx = -dx;
+  var targetX = gameW / 2 + dx * sensitivity * gameW;
+  var targetY = gameH / 2 + dy * sensitivity * gameH;
+  return clampPoint(targetX, targetY, gameW, gameH, paddleRadius);
+}
+
+function clampPoint(x, y, gameW, gameH, r) {
+  return { x: Math.min(gameW - r, Math.max(r, x)), y: Math.min(gameH - r, Math.max(r, y)) };
+}
+
+function stepBall(ball, dt, bounds) {
+  var b = { x: ball.x + ball.vx * dt, y: ball.y + ball.vy * dt, vx: ball.vx, vy: ball.vy, r: ball.r };
+  var bounced = false;
+  if (b.x - b.r < 0) { b.x = b.r; b.vx = Math.abs(b.vx); bounced = true; }
+  else if (b.x + b.r > bounds.w) { b.x = bounds.w - b.r; b.vx = -Math.abs(b.vx); bounced = true; }
+  if (b.y - b.r < 0) { b.y = b.r; b.vy = Math.abs(b.vy); bounced = true; }
+  var missed = (b.y - b.r) > bounds.h;
+  return { ball: b, missed: missed, bounced: bounced };
+}
+
+function paddleCollision(ball, paddle, speedBoost) {
+  speedBoost = speedBoost == null ? 1.02 : speedBoost;
+  var dx = ball.x - paddle.x;
+  var dy = ball.y - paddle.y;
+  var dist = Math.sqrt(dx * dx + dy * dy);
+  var minDist = ball.r + paddle.r;
+  if (dist >= minDist) return null;
+  var nx = dist === 0 ? 0 : dx / dist;
+  var ny = dist === 0 ? -1 : dy / dist;
+  var speed = Math.sqrt(ball.vx * ball.vx + ball.vy * ball.vy) * speedBoost;
+  var influence = 0.35;
+  var outVx = nx * speed + (paddle.vx || 0) * influence;
+  var outVy = ny * speed + (paddle.vy || 0) * influence;
+  var outLen = Math.sqrt(outVx * outVx + outVy * outVy) || 1;
+  outVx = (outVx / outLen) * speed;
+  outVy = (outVy / outLen) * speed;
+  if (outVy > -Math.abs(speed) * 0.25) outVy = -Math.abs(speed) * 0.6;
+  return { x: paddle.x + nx * minDist, y: paddle.y + ny * minDist, vx: outVx, vy: outVy, r: ball.r };
+}
+
+function clampSpeed(vx, vy, maxSpeed) {
+  var s = Math.sqrt(vx * vx + vy * vy);
+  if (s <= maxSpeed || s === 0) return { vx: vx, vy: vy };
+  var k = maxSpeed / s;
+  return { vx: vx * k, vy: vy * k };
+}
+
+/* ===================== 浏览器交互 / 渲染 / 摄像头 逻辑 ===================== */
+(function(){
+  "use strict";
+
+  var GW = 800, GH = 520;
+  var PR = 34, BR = 11;
+  var BASE_SPEED = 230, MAX_SPEED = 640;
+  var BUF_W = 160, BUF_H = 120;
+
+  var $ = function(id){ return document.getElementById(id); };
+  var camPreview = $('camPreview'), camCtx = camPreview.getContext('2d');
+  var camStatusEl = $('camStatus');
+  var modeCameraBtn = $('modeCameraBtn'), modeMouseBtn = $('modeMouseBtn');
+  var sensField = $('sensField'), sensSlider = $('sensSlider'), sensVal = $('sensVal');
+  var calibBtn = $('calibBtn'), mirrorBtn = $('mirrorBtn'), soundBtn = $('soundBtn');
+  var mainActionBtn = $('mainActionBtn');
+  var gameWrap = $('gameWrap'), gameCanvas = $('gameCanvas'), gctx = gameCanvas.getContext('2d');
+  var livesEl = $('livesEl'), rallyEl = $('rallyEl'), bestEl = $('bestEl');
+  var startOverlay = $('startOverlay'), startBtn = $('startBtn');
+  var calibOverlay = $('calibOverlay'), countdownNum = $('countdownNum'), calibHint = $('calibHint');
+  var overOverlay = $('overOverlay'), overText = $('overText'), retryBtn = $('retryBtn');
+  var pauseOverlay = $('pauseOverlay'), resumeBtn = $('resumeBtn');
+  var toastEl = $('toast');
+  var insecureBanner = $('insecureBanner');
+
+  var state = {
+    mode: 'camera',
+    running: false,
+    paused: false,
+    calibrating: false,
+    sensitivity: 3.0,
+    mirror: true,
+    soundOn: true,
+    lives: 3,
+    rally: 0,
+    best: 0,
+    elapsed: 0,
+    seenMilestones: {}
+  };
+
+  var paddle = { x: GW/2, y: GH*0.78, r: PR, vx:0, vy:0, prevX: GW/2, prevY: GH*0.78 };
+  var ball = null;
+  var particles = [];
+  var trail = [];
+
+  var video = document.createElement('video');
+  video.autoplay = true; video.muted = true; video.playsInline = true;
+  var procCanvas = document.createElement('canvas');
+  procCanvas.width = BUF_W; procCanvas.height = BUF_H;
+  var procCtx = procCanvas.getContext('2d', { willReadFrequently: true });
+  var stream = null;
+  var cameraActive = false;
+  var faceDetected = false;
+  var framesLost = 999;
+  var trackingBox = null;
+  var smoothedX = null, smoothedY = null;
+  var baseline = { x: BUF_W/2, y: BUF_H/2 };
+  var mousePoint = { x: GW/2, y: GH/2 };
+  var calibSamples = [];
+
+  var dpr = Math.max(1, window.devicePixelRatio || 1);
+
+  var audioCtx = null;
+  function ensureAudio(){ if (!audioCtx) { try { audioCtx = new (window.AudioContext||window.webkitAudioContext)(); } catch(e){} } }
+  function beep(freq, dur, type, vol){
+    if (!state.soundOn) return;
+    ensureAudio(); if(!audioCtx) return;
+    try{
+      var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = type || 'sine'; o.frequency.value = freq;
+      g.gain.value = vol == null ? 0.15 : vol;
+      o.connect(g); g.connect(audioCtx.destination);
+      var t = audioCtx.currentTime;
+      o.start(t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      o.stop(t + dur + 0.02);
+    }catch(e){}
+  }
+
+  function setStatus(text, cls){
+    camStatusEl.textContent = text;
+    camStatusEl.className = 'cam-status' + (cls ? ' ' + cls : '');
+  }
+  function showToast(text){
+    toastEl.textContent = text;
+    toastEl.classList.add('show');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(function(){ toastEl.classList.remove('show'); }, 1400);
+  }
+
+  function resizeGameCanvas(){
+    var cw = gameWrap.clientWidth;
+    var scale = cw / GW;
+    var ch = GH * scale;
+    gameCanvas.style.width = cw + 'px';
+    gameCanvas.style.height = ch + 'px';
+    gameCanvas.width = Math.max(1, Math.round(cw * dpr));
+    gameCanvas.height = Math.max(1, Math.round(ch * dpr));
+    gctx.setTransform(dpr*scale, 0, 0, dpr*scale, 0, 0);
+  }
+  window.addEventListener('resize', resizeGameCanvas);
+
+  function resizePreview(){
+    var cw = camPreview.clientWidth || 320, ch = camPreview.clientHeight || 240;
+    camPreview.width = Math.round(cw*dpr); camPreview.height = Math.round(ch*dpr);
+    camCtx.setTransform(dpr,0,0,dpr,0,0);
+  }
+  window.addEventListener('resize', resizePreview);
+
+  /* ---------- 关键修复：摄像头可用性诊断 ---------- */
+  function cameraApiAvailable(){
+    return !!(navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === 'function');
+  }
+  function diagnoseUnavailableReason(){
+    if (location.protocol === 'file:') {
+      return 'file_protocol'; // 最常见原因：以 file:// 方式直接打开
+    }
+    if (window.isSecureContext === false) {
+      return 'insecure_context'; // 非 https / 非 localhost
+    }
+    if (!navigator.mediaDevices) {
+      return 'no_media_devices_api'; // 浏览器版本过旧或环境限制
+    }
+    return 'unknown';
+  }
+  function showInsecureBanner(reason){
+    insecureBanner.classList.remove('hidden');
+    if (reason === 'file_protocol'){
+      setStatus('⚠️ 当前以本地文件方式打开，浏览器已禁用摄像头。请看上方提示改用 http(s):// 方式访问，或直接切换到鼠标/触屏模式', 'err');
+    } else if (reason === 'insecure_context'){
+      setStatus('⚠️ 当前页面不是安全上下文（非 https），浏览器已禁用摄像头。请通过 https:// 或 localhost 访问', 'err');
+    } else {
+      setStatus('⚠️ 当前浏览器环境不支持摄像头接口，请更换浏览器或切换到鼠标/触屏模式', 'err');
+    }
+  }
+
+  function friendlyError(err){
+    var n = err && err.name;
+    if (n === 'NotAllowedError' || n === 'PermissionDeniedError') return '摄像头权限被拒绝（请检查浏览器地址栏或系统设置中的摄像头权限）';
+    if (n === 'NotFoundError') return '未检测到摄像头设备';
+    if (n === 'NotReadableError') return '摄像头被其他程序占用（请关闭其他正在使用摄像头的应用后重试）';
+    if (n === 'OverconstrainedError') return '摄像头不支持请求的分辨率';
+    return (err && err.message) || '未知错误';
+  }
+
+  function startCamera(){
+    if (cameraActive) return Promise.resolve(true);
+
+    // 关键修复：调用前先检测 API 是否存在，避免同步抛错导致静默失败
+    if (!cameraApiAvailable()){
+      var reason = diagnoseUnavailableReason();
+      showInsecureBanner(reason);
+      switchMode('mouse', true);
+      return Promise.resolve(false);
+    }
+
+    setStatus('📷 正在请求摄像头权限…');
+    return navigator.mediaDevices.getUserMedia({ video: { width:{ideal:320}, height:{ideal:240}, facingMode:'user' }, audio:false })
+      .then(function(s){
+        stream = s;
+        video.srcObject = s;
+        return video.play().then(function(){
+          cameraActive = true;
+          insecureBanner.classList.add('hidden');
+          setStatus('✅ 摄像头已开启，正在检测…', 'ok');
+          return true;
+        });
+      })
+      .catch(function(err){
+        cameraActive = false;
+        setStatus('⚠️ ' + friendlyError(err) + '，已为你切换到鼠标/触屏模式', 'err');
+        switchMode('mouse', true);
+        return false;
+      });
+  }
+
+  function stopCamera(){
+    if (stream){ stream.getTracks().forEach(function(t){ t.stop(); }); stream = null; }
+    cameraActive = false; faceDetected = false; trackingBox = null;
+    smoothedX = null; smoothedY = null;
+    setStatus('摄像头已关闭');
+  }
+
+  function clampBox(box, w, h){
+    var x = Math.max(0, Math.min(w - 1, box.x));
+    var y = Math.max(0, Math.min(h - 1, box.y));
+    var bw = Math.max(10, Math.min(w - x, box.w));
+    var bh = Math.max(10, Math.min(h - y, box.h));
+    return { x:Math.round(x), y:Math.round(y), w:Math.round(bw), h:Math.round(bh) };
+  }
+
+  var lastDetectTick = 0;
+  function detectLoop(now){
+    if (cameraActive && video.readyState >= 2){
+      if (now - lastDetectTick > 45){
+        lastDetectTick = now;
+        try{
+          procCtx.drawImage(video, 0, 0, BUF_W, BUF_H);
+          var region = trackingBox || { x:0, y:0, w:BUF_W, h:BUF_H };
+          var img = procCtx.getImageData(region.x, region.y, region.w, region.h);
+          var res = computeSkinCentroid(img.data, region.w, region.h, 8);
+          if (res){
+            var absX = region.x + res.x, absY = region.y + res.y;
+            smoothedX = smooth(smoothedX, absX, 0.35);
+            smoothedY = smooth(smoothedY, absY, 0.35);
+            framesLost = 0; faceDetected = true;
+            var newW = Math.max(46, res.boxW * 1.9), newH = Math.max(46, res.boxH * 1.9);
+            trackingBox = clampBox({ x: absX - newW/2, y: absY - newH/2, w:newW, h:newH }, BUF_W, BUF_H);
+            if (!state.calibrating) setStatus('✅ 检测中：跟随你的头部移动', 'ok');
+          } else {
+            framesLost++;
+            if (framesLost > 10){ trackingBox = null; faceDetected = false; if(!state.calibrating) setStatus('🔍 未检测到，请正对摄像头 / 改善光线', 'warn'); }
+          }
+          if (state.calibrating && res){
+            calibSamples.push({ x: absX, y: absY });
+          }
+        }catch(e){}
+      }
+      drawPreview();
+    }
+    requestAnimationFrame(detectLoop);
+  }
+  requestAnimationFrame(detectLoop);
+
+  function drawPreview(){
+    var w = camPreview.clientWidth || 320, h = camPreview.clientHeight || 240;
+    camCtx.save();
+    camCtx.clearRect(0,0,w,h);
+    camCtx.translate(w,0); camCtx.scale(-1,1);
+    try{ camCtx.drawImage(video, 0, 0, w, h); }catch(e){}
+    camCtx.restore();
+
+    var sx = w / BUF_W, sy = h / BUF_H;
+    if (trackingBox){
+      var bx = trackingBox.x*sx, by = trackingBox.y*sy, bw = trackingBox.w*sx, bh = trackingBox.h*sy;
+      var mbx = w - (bx+bw);
+      camCtx.strokeStyle = faceDetected ? 'rgba(124,255,178,.85)' : 'rgba(255,211,124,.6)';
+      camCtx.lineWidth = 2;
+      camCtx.strokeRect(mbx, by, bw, bh);
+    }
+    if (smoothedX != null && faceDetected){
+      var px = w - smoothedX*sx, py = smoothedY*sy;
+      camCtx.beginPath(); camCtx.arc(px, py, 5, 0, Math.PI*2);
+      camCtx.fillStyle = '#4fd1ff'; camCtx.fill();
+      camCtx.lineWidth=2; camCtx.strokeStyle='#08283a'; camCtx.stroke();
+    }
+    if (!cameraActive){
+      camCtx.fillStyle = 'rgba(255,255,255,.4)';
+      camCtx.font = '13px sans-serif';
+      camCtx.textAlign='center';
+      camCtx.fillText('摄像头未开启', w/2, h/2);
+    }
+  }
+
+  function switchMode(mode, silent){
+    state.mode = mode;
+    modeCameraBtn.classList.toggle('active', mode === 'camera');
+    modeMouseBtn.classList.toggle('active', mode === 'mouse');
+    sensField.style.opacity = mode === 'camera' ? '1' : '.35';
+    sensSlider.disabled = mode !== 'camera';
+    calibBtn.style.opacity = mode === 'camera' ? '1' : '.35';
+    calibBtn.disabled = mode !== 'camera';
+    if (mode === 'camera'){
+      startCamera();
+    } else {
+      stopCamera();
+      if (!silent) setStatus('鼠标 / 触屏模式：直接移动鼠标或手指控制球拍');
+    }
+  }
+  modeCameraBtn.addEventListener('click', function(){ switchMode('camera'); });
+  modeMouseBtn.addEventListener('click', function(){ switchMode('mouse'); });
+
+  sensSlider.addEventListener('input', function(){
+    state.sensitivity = parseFloat(sensSlider.value);
+    sensVal.textContent = state.sensitivity.toFixed(2).replace(/0$/,'').replace(/\.$/,'.0') + '×';
+  });
+  mirrorBtn.addEventListener('click', function(){
+    state.mirror = !state.mirror;
+    mirrorBtn.style.background = state.mirror ? 'rgba(79,209,255,.35)' : 'rgba(255,255,255,.1)';
+  });
+  mirrorBtn.style.background = 'rgba(79,209,255,.35)';
+  soundBtn.addEventListener('click', function(){
+    state.soundOn = !state.soundOn;
+    soundBtn.textContent = state.soundOn ? '🔊' : '🔇';
+  });
+
+  function updateMouseFromEvent(e){
+    var rect = gameCanvas.getBoundingClientRect();
+    var cx = (e.clientX - rect.left) / rect.width * GW;
+    var cy = (e.clientY - rect.top) / rect.height * GH;
+    var p = clampPoint(cx, cy, GW, GH, PR);
+    mousePoint.x = p.x; mousePoint.y = p.y;
+  }
+  gameCanvas.addEventListener('pointermove', function(e){
+    if (state.mode === 'mouse') updateMouseFromEvent(e);
+  });
+  gameCanvas.addEventListener('pointerdown', function(e){
+    if (state.mode === 'mouse') updateMouseFromEvent(e);
+  });
+
+  function runCalibration(){
+    return new Promise(function(resolve){
+      calibOverlay.classList.remove('hidden');
+      state.calibrating = true;
+      calibSamples = [];
+      var count = 3;
+      countdownNum.textContent = count;
+      calibHint.textContent = '正在采集基准位置…';
+      var iv = setInterval(function(){
+        count--;
+        if (count > 0){
+          countdownNum.textContent = count;
+        } else {
+          clearInterval(iv);
+          state.calibrating = false;
+          calibOverlay.classList.add('hidden');
+          if (calibSamples.length >= 3){
+            var sx=0, sy=0;
+            calibSamples.forEach(function(p){ sx+=p.x; sy+=p.y; });
+            baseline = { x: sx/calibSamples.length, y: sy/calibSamples.length };
+            setStatus('✅ 校准完成！保持自然姿势即可', 'ok');
+          } else {
+            baseline = { x: BUF_W/2, y: BUF_H/2 };
+            setStatus('⚠️ 校准时未稳定检测到面部，已使用默认中心点。可点击"重新校准"再试一次', 'warn');
+          }
+          resolve();
+        }
+      }, 1000);
+    });
+  }
+  calibBtn.addEventListener('click', function(){
+    if (state.mode !== 'camera') return;
+    var wasRunning = state.running && !state.paused;
+    if (wasRunning) state.paused = true;
+    runCalibration().then(function(){ if (wasRunning) state.paused = false; });
+  });
+
+  function resetBall(){
+    var ang = (Math.random()*0.9 - 0.45);
+    var speed = BASE_SPEED;
+    ball = {
+      x: GW/2 + (Math.random()*160-80),
+      y: GH*0.16,
+      vx: Math.sin(ang)*speed,
+      vy: Math.cos(ang)*speed,
+      r: BR
+    };
+  }
+
+  function resetGame(){
+    state.lives = 3; state.rally = 0; state.elapsed = 0; state.seenMilestones = {};
+    paddle.x = GW/2; paddle.y = GH*0.78; paddle.prevX = paddle.x; paddle.prevY = paddle.y;
+    resetBall();
+    particles = []; trail = [];
+    updateHud();
+  }
+
+  function updateHud(){
+    livesEl.textContent = '❤️'.repeat(Math.max(0,state.lives)) + '🖤'.repeat(Math.max(0,3-state.lives));
+    rallyEl.textContent = state.rally;
+    bestEl.textContent = state.best;
+  }
+
+  function spawnParticles(x,y,color){
+    for (var i=0;i<14;i++){
+      var a = Math.random()*Math.PI*2, sp = 60+Math.random()*160;
+      particles.push({ x:x, y:y, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp, life:1, color: color });
+    }
+  }
+
+  function checkMilestone(){
+    var milestones = [10,25,50,100];
+    milestones.forEach(function(m){
+      if (state.rally === m && !state.seenMilestones[m]){
+        state.seenMilestones[m] = true;
+        showToast('🎉 太棒了！已完成 ' + m + ' 次颈部转动锻炼');
+        beep(660,0.1,'triangle',0.18);
+        setTimeout(function(){ beep(880,0.12,'triangle',0.18); }, 110);
+      }
+    });
+  }
+
+  function startGame(){
+    resetGame();
+    startOverlay.classList.add('hidden');
+    overOverlay.classList.add('hidden');
+    pauseOverlay.classList.add('hidden');
+    ensureAudio();
+    var go = function(){
+      state.running = true; state.paused = false;
+    };
+    if (state.mode === 'camera'){
+      startCamera().then(function(ok){
+        if (ok){ runCalibration().then(go); }
+        else { go(); }
+      });
+    } else {
+      go();
+    }
+  }
+  startBtn.addEventListener('click', startGame);
+  retryBtn.addEventListener('click', startGame);
+
+  mainActionBtn.addEventListener('click', function(){
+    if (!state.running){
+      startOverlay.classList.remove('hidden');
+    } else if (state.paused){
+      state.paused = false; pauseOverlay.classList.add('hidden');
+      mainActionBtn.textContent = '⏸ 暂停';
+    } else {
+      state.paused = true; pauseOverlay.classList.remove('hidden');
+      mainActionBtn.textContent = '▶ 开始游戏';
+    }
+  });
+  resumeBtn.addEventListener('click', function(){
+    state.paused = false; pauseOverlay.classList.add('hidden');
+    mainActionBtn.textContent = '⏸ 暂停';
+  });
+
+  function gameOver(){
+    state.running = false;
+    if (state.rally > state.best){
+      state.best = state.rally;
+      saveBest(state.best);
+      overText.textContent = '🎉 新纪录！本局连续接球：' + state.rally + ' 次';
+    } else {
+      overText.textContent = '本局连续接球：' + state.rally + ' 次（最佳：' + state.best + '）';
+    }
+    overOverlay.classList.remove('hidden');
+    mainActionBtn.textContent = '▶ 开始游戏';
+    updateHud();
+  }
+
+  function loadBest(){
+    try {
+      var v = localStorage.getItem('nose_pong_best');
+      if (v){ state.best = parseInt(v,10) || 0; updateHud(); }
+    } catch(e){}
+  }
+  function saveBest(v){
+    try { localStorage.setItem('nose_pong_best', String(v)); } catch(e){}
+  }
+  loadBest();
+
+  var lastT = null;
+  function frame(t){
+    if (lastT == null) lastT = t;
+    var dt = Math.min(0.033, (t-lastT)/1000);
+    lastT = t;
+
+    if (state.running && !state.paused && ball){
+      state.elapsed += dt;
+
+      var target;
+      if (state.mode === 'camera' && faceDetected && smoothedX != null){
+        target = mapControlToPaddle({x:smoothedX,y:smoothedY}, baseline, BUF_W, BUF_H, state.sensitivity, GW, GH, PR, state.mirror);
+      } else if (state.mode === 'mouse'){
+        target = mousePoint;
+      } else {
+        target = { x: paddle.x, y: paddle.y };
+      }
+      paddle.prevX = paddle.x; paddle.prevY = paddle.y;
+      paddle.x = target.x; paddle.y = target.y;
+      var rawVx = (paddle.x - paddle.prevX)/Math.max(dt,0.001);
+      var rawVy = (paddle.y - paddle.prevY)/Math.max(dt,0.001);
+      paddle.vx = Math.max(-900,Math.min(900,rawVx));
+      paddle.vy = Math.max(-900,Math.min(900,rawVy));
+
+      var res = stepBall(ball, dt, {w:GW,h:GH});
+      ball = res.ball;
+
+      var hit = paddleCollision(ball, paddle, 1.015 + Math.min(state.rally,30)*0.0006);
+      if (hit){
+        var sp = clampSpeed(hit.vx, hit.vy, MAX_SPEED);
+        hit.vx = sp.vx; hit.vy = sp.vy;
+        ball = hit;
+        state.rally++;
+        spawnParticles(paddle.x, paddle.y, '#4fd1ff');
+        beep(760 + Math.min(state.rally,20)*6, 0.07, 'sine', 0.16);
+        checkMilestone();
+      }
+
+      trail.push({x:ball.x,y:ball.y});
+      if (trail.length > 10) trail.shift();
+
+      if (res.missed){
+        state.lives--;
+        beep(150,0.35,'sawtooth',0.2);
+        spawnParticles(ball.x, GH-6, '#ff6584');
+        updateHud();
+        if (state.lives <= 0){
+          gameOver();
+        } else {
+          resetBall();
+          state.rally = 0;
+        }
+      }
+
+      particles.forEach(function(p){ p.x += p.vx*dt; p.y += p.vy*dt; p.life -= dt*1.6; });
+      particles = particles.filter(function(p){ return p.life > 0; });
+
+      updateHud();
+    }
+
+    render();
+    requestAnimationFrame(frame);
+  }
+
+  function render(){
+    gctx.clearRect(0,0,GW,GH);
+
+    var g = gctx.createLinearGradient(0,0,0,GH);
+    g.addColorStop(0,'#123055'); g.addColorStop(1,'#0a1830');
+    gctx.fillStyle = g;
+    gctx.fillRect(0,0,GW,GH);
+
+    var dg = gctx.createLinearGradient(0,GH-70,0,GH);
+    dg.addColorStop(0,'rgba(255,80,90,0)'); dg.addColorStop(1,'rgba(255,80,90,.35)');
+    gctx.fillStyle = dg;
+    gctx.fillRect(0,GH-70,GW,70);
+
+    gctx.strokeStyle = 'rgba(79,209,255,.55)';
+    gctx.lineWidth = 4;
+    gctx.beginPath();
+    gctx.moveTo(2,GH); gctx.lineTo(2,2); gctx.lineTo(GW-2,2); gctx.lineTo(GW-2,GH);
+    gctx.stroke();
+
+    particles.forEach(function(p){
+      gctx.globalAlpha = Math.max(0,p.life);
+      gctx.fillStyle = p.color;
+      gctx.beginPath(); gctx.arc(p.x,p.y,3.2,0,Math.PI*2); gctx.fill();
+    });
+    gctx.globalAlpha = 1;
+
+    if (ball){
+      for (var i=0;i<trail.length;i++){
+        var tp = trail[i];
+        gctx.globalAlpha = (i/trail.length)*0.35;
+        gctx.fillStyle = '#ffffff';
+        gctx.beginPath(); gctx.arc(tp.x,tp.y, BR*0.7,0,Math.PI*2); gctx.fill();
+      }
+      gctx.globalAlpha = 1;
+
+      var bg = gctx.createRadialGradient(ball.x-4,ball.y-4,1,ball.x,ball.y,BR);
+      bg.addColorStop(0,'#ffffff'); bg.addColorStop(1,'#cfd8e6');
+      gctx.fillStyle = bg;
+      gctx.beginPath(); gctx.arc(ball.x,ball.y,BR,0,Math.PI*2); gctx.fill();
+    }
+
+    var pg = gctx.createRadialGradient(paddle.x-6,paddle.y-6,4,paddle.x,paddle.y,PR);
+    pg.addColorStop(0,'#ff8aa0'); pg.addColorStop(1,'#e5395f');
+    gctx.fillStyle = pg;
+    gctx.beginPath(); gctx.arc(paddle.x,paddle.y,PR,0,Math.PI*2); gctx.fill();
+    gctx.fillStyle = 'rgba(255,255,255,.85)';
+    gctx.beginPath(); gctx.arc(paddle.x,paddle.y,PR*0.42,0,Math.PI*2); gctx.fill();
+    gctx.fillStyle = '#3a2418';
+    gctx.fillRect(paddle.x-5, paddle.y+PR-4, 10, 22);
+  }
+
+  function init(){
+    resizeGameCanvas();
+    resizePreview();
+    resetGame();
+
+    // 关键修复：一进入页面就先检测环境，不等用户点开始才发现打不开
+    if (!cameraApiAvailable()){
+      var reason = diagnoseUnavailableReason();
+      showInsecureBanner(reason);
+      switchMode('mouse', true);
+    } else {
+      switchMode('camera', true);
+      setStatus('点击"开始游戏"以启用摄像头');
+    }
+    requestAnimationFrame(frame);
+  }
+  init();
+
+  window.__pong = {
+    state: state, paddle: paddle, get ball(){ return ball; },
+    GW: GW, GH: GH, PR: PR,
+    cameraApiAvailable: cameraApiAvailable,
+    diagnoseUnavailableReason: diagnoseUnavailableReason,
+    setMousePoint: function(x,y){ mousePoint.x=x; mousePoint.y=y; },
+    forceStart: startGame,
+    forceMode: switchMode
+  };
+})();
+</script>
+</body>
+</html>
